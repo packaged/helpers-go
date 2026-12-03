@@ -1,0 +1,66 @@
+package helpers
+
+import (
+	"bytes"
+	"crypto"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
+	"errors"
+	"fmt"
+)
+
+// ErrNotAPrivateKey is input that holds no private key in a supported form.
+var ErrNotAPrivateKey = errors.New("not a PEM or DER private key")
+
+// ErrNotRSAPrivateKey is a private key that is not an RSA key.
+var ErrNotRSAPrivateKey = errors.New("private key is not an RSA key")
+
+// ParsePrivateKey parses a private key from a PEM block, which may have text around it,
+// or from binary DER. The key may be PKCS#1 (RSA), PKCS#8 (RSA, ECDSA, Ed25519) or SEC 1
+// (EC). Encrypted keys are not supported.
+func ParsePrivateKey(input []byte) (crypto.PrivateKey, error) {
+	if key, ok := parseKey(bytes.TrimSpace(input)); ok {
+		return key, nil
+	}
+	return nil, ErrNotAPrivateKey
+}
+
+// ParseRSAPrivateKey parses a private key as ParsePrivateKey does, and requires it to be
+// an RSA key.
+func ParseRSAPrivateKey(input []byte) (*rsa.PrivateKey, error) {
+	key, err := ParsePrivateKey(input)
+	if err != nil {
+		return nil, err
+	}
+	rsaKey, ok := key.(*rsa.PrivateKey)
+	if !ok {
+		return nil, fmt.Errorf("%w: %T", ErrNotRSAPrivateKey, key)
+	}
+	return rsaKey, nil
+}
+
+// parseKey parses b as a PEM block holding a private key, or failing that as DER.
+func parseKey(b []byte) (crypto.PrivateKey, bool) {
+	if len(b) == 0 {
+		return nil, false
+	}
+	if block, _ := pem.Decode(b); block != nil {
+		return parseDER(block.Bytes)
+	}
+	return parseDER(b)
+}
+
+// parseDER parses a DER private key in PKCS#1, PKCS#8 or SEC 1 form.
+func parseDER(der []byte) (crypto.PrivateKey, bool) {
+	if key, err := x509.ParsePKCS1PrivateKey(der); err == nil {
+		return key, true
+	}
+	if key, err := x509.ParsePKCS8PrivateKey(der); err == nil {
+		return key, true
+	}
+	if key, err := x509.ParseECPrivateKey(der); err == nil {
+		return key, true
+	}
+	return nil, false
+}
