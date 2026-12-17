@@ -1,6 +1,9 @@
 package helpers
 
-// Ref is deprecated.
+// Ref returns a pointer to a copy of in.
+//
+// Deprecated: use the builtin new, which accepts a value since Go 1.26:
+// new(in).
 //
 //go:fix inline
 func Ref[T any](in T) *T {
