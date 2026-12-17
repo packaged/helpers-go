@@ -7,7 +7,10 @@ package helpers
 //
 //go:fix inline
 func Ref[T any](in T) *T {
-	return new(in)
+	// Keep &in: go fix only rewrites Ref(x), with an inferred type, to new(x) in
+	// callers when the body has this form. Running go fix here changes it to
+	// new(in), so revert that.
+	return &in
 }
 
 func Deref[T comparable](in *T) T {
