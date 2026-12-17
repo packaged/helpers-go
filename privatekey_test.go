@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
@@ -77,6 +78,9 @@ func TestParsePrivateKeyAcceptsEveryForm(t *testing.T) {
 			"PEM":                    pemOf(e.pemTy, e.der),
 			"PEM with text around":   append(append([]byte("Key for the account updater:\n\n"), pemOf(e.pemTy, e.der)...), []byte("\n-- end\n")...),
 			"PEM with blank padding": append([]byte("  \n"), append(pemOf(e.pemTy, e.der), []byte("\n\n")...)...),
+			"PEM after spaces":       append([]byte("\n  "), pemOf(e.pemTy, e.der)...),
+			"PEM after a tab":        append([]byte("\t"), pemOf(e.pemTy, e.der)...),
+			"PEM then spaces":        append(bytes.TrimSpace(pemOf(e.pemTy, e.der)), "  "...),
 			"DER":                    e.der,
 		}
 		for form, input := range forms {

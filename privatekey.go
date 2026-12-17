@@ -43,7 +43,8 @@ func ParseRSAPrivateKey(input []byte) (*rsa.PrivateKey, error) {
 
 // parseKey parses b as a PEM block holding a private key, or failing that as DER.
 func parseKey(b []byte) (crypto.PrivateKey, bool) {
-	if block, _ := pem.Decode(b); block != nil {
+	// pem.Decode needs BEGIN at the start of a line, so drop any indent before it.
+	if block, _ := pem.Decode(bytes.TrimSpace(b)); block != nil {
 		return parseDER(block.Bytes)
 	}
 	return parseDER(trimDERPadding(b))
