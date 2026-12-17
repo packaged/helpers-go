@@ -142,3 +142,32 @@ func TestParsePrivateKeyLeavesBase64ToTheCaller(t *testing.T) {
 		}
 	}
 }
+
+// An Ed25519 PKCS#8 key ends with the last byte of its seed, so the seed sets
+// the final byte of the DER.
+func TestParsePrivateKeyKeepsDERBytesThatLookLikeWhitespace(t *testing.T) {
+	for _, last := range []byte("\t\n\v\f\r ") {
+		seed := make([]byte, ed25519.SeedSize)
+		seed[len(seed)-1] = last
+		want := ed25519.NewKeyFromSeed(seed)
+		der := mustPKCS8(t, want)
+		if der[len(der)-1] != last {
+			t.Fatalf("DER ends with %#x, want %#x", der[len(der)-1], last)
+		}
+
+		for form, input := range map[string]string{
+			"unpadded":         string(der),
+			"trailing newline": string(der) + "\n",
+			"padded":           " \r\n" + string(der) + "\r\n \n",
+		} {
+			key, err := ParsePrivateKey([]byte(input))
+			if err != nil {
+				t.Errorf("key ending %#x, %s: %v", last, form, err)
+				continue
+			}
+			if got, ok := key.(ed25519.PrivateKey); !ok || !got.Equal(want) {
+				t.Errorf("key ending %#x, %s: parsed %T, not the original key", last, form, key)
+			}
+		}
+	}
+}

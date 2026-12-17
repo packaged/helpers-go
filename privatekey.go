@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"crypto/rsa"
 	"crypto/x509"
+	"encoding/asn1"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -20,7 +21,7 @@ var ErrNotRSAPrivateKey = errors.New("private key is not an RSA key")
 // or from binary DER. The key may be PKCS#1 (RSA), PKCS#8 (RSA, ECDSA, Ed25519) or SEC 1
 // (EC). Encrypted keys are not supported.
 func ParsePrivateKey(input []byte) (crypto.PrivateKey, error) {
-	if key, ok := parseKey(bytes.TrimSpace(input)); ok {
+	if key, ok := parseKey(input); ok {
 		return key, nil
 	}
 	return nil, ErrNotAPrivateKey
@@ -42,13 +43,22 @@ func ParseRSAPrivateKey(input []byte) (*rsa.PrivateKey, error) {
 
 // parseKey parses b as a PEM block holding a private key, or failing that as DER.
 func parseKey(b []byte) (crypto.PrivateKey, bool) {
-	if len(b) == 0 {
-		return nil, false
-	}
 	if block, _ := pem.Decode(b); block != nil {
 		return parseDER(block.Bytes)
 	}
-	return parseDER(b)
+	return parseDER(trimDERPadding(b))
+}
+
+// trimDERPadding removes whitespace around a DER value. The value's own length says where
+// it ends, because its last byte can be one that looks like whitespace.
+func trimDERPadding(b []byte) []byte {
+	b = bytes.TrimLeft(b, "\t\n\v\f\r ")
+	var value asn1.RawValue
+	rest, err := asn1.Unmarshal(b, &value)
+	if err != nil || len(bytes.TrimSpace(rest)) > 0 {
+		return b
+	}
+	return value.FullBytes
 }
 
 // parseDER parses a DER private key in PKCS#1, PKCS#8 or SEC 1 form.
