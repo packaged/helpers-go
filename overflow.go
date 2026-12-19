@@ -76,3 +76,20 @@ func Uint64ToUint32(i uint64) uint32 {
 	}
 	return uint32(i)
 }
+
+func IntToUint8(i int) uint8 {
+	if i < 0 {
+		return 0
+	}
+	if i > math.MaxUint8 {
+		return math.MaxUint8
+	}
+	return uint8(i)
+}
+
+func Uint32ToUint16(i uint32) uint16 {
+	if i > math.MaxUint16 {
+		return math.MaxUint16
+	}
+	return uint16(i)
+}

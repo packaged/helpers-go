@@ -172,3 +172,41 @@ func TestMonthToInt32(t *testing.T) {
 		})
 	}
 }
+
+func TestIntToUint8(t *testing.T) {
+	tests := []struct {
+		in       int
+		expected uint8
+	}{
+		{0, 0},
+		{-1, 0},
+		{math.MinInt, 0},
+		{math.MaxUint8, math.MaxUint8},
+		{math.MaxUint8 + 1, math.MaxUint8},
+		{math.MaxInt, math.MaxUint8},
+	}
+
+	for _, test := range tests {
+		t.Run(strconv.Itoa(test.in), func(t *testing.T) {
+			assert.EqualValues(t, test.expected, IntToUint8(test.in))
+		})
+	}
+}
+
+func TestUint32ToUint16(t *testing.T) {
+	tests := []struct {
+		in       uint32
+		expected uint16
+	}{
+		{0, 0},
+		{math.MaxUint16, math.MaxUint16},
+		{math.MaxUint16 + 1, math.MaxUint16},
+		{math.MaxUint32, math.MaxUint16},
+	}
+
+	for _, test := range tests {
+		t.Run(strconv.FormatUint(uint64(test.in), 10), func(t *testing.T) {
+			assert.EqualValues(t, test.expected, Uint32ToUint16(test.in))
+		})
+	}
+}
